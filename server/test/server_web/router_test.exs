@@ -28,10 +28,13 @@ defmodule ServerWeb.RouterTest do
       result =
         conn(:get, path)
         |> put_req_header("accept", accept)
+        |> put_req_header("accept-language", "en,ja;q=0.8")
         |> Router.call(Router.init([]))
 
       assert result.halted
       assert result.status == 404
+      assert get_resp_header(result, "content-language") == []
+      assert get_resp_header(result, "vary") == []
 
       assert Jason.decode!(result.resp_body) == %{
                "code" => "not_found",

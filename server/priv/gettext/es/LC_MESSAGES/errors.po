@@ -1,0 +1,14 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "can't be blank"
+msgstr "no puede estar en blanco"
+
+msgid "has invalid format"
+msgstr "tiene un formato no válido"
+
+msgid "is invalid"
+msgstr "no es válido"

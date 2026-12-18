@@ -19,6 +19,7 @@ Run `mix precommit` to check formatting, compile, run Credo, and run tests. Run 
 lib/
   server/
     health.ex                 # database readiness, without HTTP concerns
+    locales.ex                # content IDs, HTTP tags, and Gettext locales
     identity/repo.ex          # Identity persistence
     content/repo.ex           # Content persistence
   server_web/
@@ -82,7 +83,19 @@ The Scalar page uses its [HTML/JavaScript integration](https://scalar.com/produc
 
 When adding a business endpoint, define its operation and response schemas beside its feature controller, then test actual responses against the root document and verify the role and mounted path. Request-validation plugs, business operation schemas, and generated frontend types remain part of their later endpoint milestones.
 
-Milestone 2 is complete. There are 19 milestones remaining; next is backend language handling.
+## Backend language handling
+
+`Server.Locales` maps the six frontend locale IDs to HTTP tags and Gettext catalogs. English is the default. Brazilian Portuguese uses `pt-br` for content and frontend IDs, `pt-BR` in HTTP, and `pt_BR` in Gettext. The parity test reads the frontend settings, and backend CI also runs when those settings change.
+
+Add `ServerWeb.Plugs.AcceptLanguage` to localized route pipelines after the service role guard. Use `:optional` for translated messages where an absent header uses English. Use `:required` for public content record and list routes. Health, API documentation, and cross-locale discovery use language-independent routing. The Identity and Content routers gain their localized pipelines when their business endpoints are added.
+
+Localized routes accept a single case-insensitive, well-formed language tag. An absent required header, repeated headers, a preference list, a weighted value, or a wildcard returns `400`. A well-formed tag outside the supported registry returns `406`. Rejections use the shared English error envelope and include the request ID. [Language tag syntax](https://www.rfc-editor.org/rfc/rfc5646.html#section-2.1)
+
+The plug sets `conn.assigns.locale` to the content ID, selects the backend-specific Gettext catalog, and sends the canonical `Content-Language`. It merges `Accept-Language` into `Vary` before sending the response, preserving other cache dimensions. Pass the content ID explicitly to contexts and spawned work. Use `Server.Locales.fetch/1` and `Gettext.with_locale/3` when a task needs translated messages. [Vary semantics](https://www.rfc-editor.org/rfc/rfc9110.html#section-12.5.5)
+
+After changing Gettext messages, run `mix gettext.extract --merge` from `server/`. Review the resulting catalogs under `priv/gettext/`, preserving interpolation keys and the locale's plural forms. All six catalogs cover the three field-validation messages currently emitted. Missing translations fall back to the English source text. Published content translations will be stored separately.
+
+Milestone 3 is complete. The backend quality gate passed with 139 tests, including localized Phoenix responses, request isolation, and catalog checks. The frontend's 18 API request, proxy, and public content tests also passed. There are 18 milestones remaining. Next is Identity storage and administrator commands.
 
 ## Runtime configuration
 

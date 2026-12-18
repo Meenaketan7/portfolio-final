@@ -1,0 +1,14 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "can't be blank"
+msgstr "空欄にはできません"
+
+msgid "has invalid format"
+msgstr "形式が正しくありません"
+
+msgid "is invalid"
+msgstr "値が無効です"

@@ -3,9 +3,9 @@ name: Backend
 on:
   push:
     branches: [main, boiler-plate]
-    paths: ["server/**", ".github/workflows/backend.yml"]
+    paths: ["server/**", "app/project.inlang/settings.json", ".github/workflows/backend.yml"]
   pull_request:
-    paths: ["server/**", ".github/workflows/backend.yml"]
+    paths: ["server/**", "app/project.inlang/settings.json", ".github/workflows/backend.yml"]
 
 permissions:
   contents: read

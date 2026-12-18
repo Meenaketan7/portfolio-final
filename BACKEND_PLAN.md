@@ -1,10 +1,10 @@
 # Optional Phoenix backend and Docker roadmap
 
-Status: implementation in progress for the agreed backend boilerplate. The starter has quality tooling and CI, validated runtime configuration, separate Identity and Content SQLite repositories, documented liveness and readiness endpoints, shared API error contracts, development OpenAPI and Scalar routes, and versioned domain routers with service role guards. Business endpoints, authentication, backend language selection, the service launcher, and Docker remain planned. Projects cloned from this starter can keep the features they need.
+Status: implementation in progress for the agreed backend boilerplate. The starter has quality tooling and CI, validated runtime configuration, separate Identity and Content SQLite repositories, documented liveness and readiness endpoints, shared API error contracts, development OpenAPI and Scalar routes, service role guards, and six-language request handling ready for localized routes. Business endpoints, authentication, the service launcher, and Docker remain planned. Projects cloned from this starter can keep the features they need.
 
 ## Current starter checkpoint (2026-11-20)
 
-- Milestones 1 and 2 are complete. Development exposes the role-aware OpenAPI document at `/dev/openapi.json` and Scalar at `/dev/api`. The document includes liveness and readiness for all roles, exact 200/503 examples, and four shared response schemas. Production routing omits the documentation URLs.
+- Milestones 1 through 3 are complete. Development exposes the role-aware OpenAPI document at `/dev/openapi.json` and Scalar at `/dev/api`. The document includes liveness and readiness for all roles, exact 200/503 examples, and four shared response schemas. Production routing omits the documentation URLs.
 - Runtime configuration validates the selected repositories, mode and role, HTTP options, production hostname, pool size, and inline or file-based secret. The bind address accepts standard IPv4 and IPv6 literals. The combined role rejects database paths that normalize to the same file, share an inode, or overlap SQLite journal, WAL, or shared-memory files. Persistent volumes, permissions, and cross-container storage isolation still need deployment checks.
 - `Server.Health.ready?/0` checks the selected repositories with `SELECT 1` and a one-second timeout per query. The controller owns HTTP status, JSON, and `Cache-Control: no-store`. Development HTTP requests and production release smoke checks exercised `all`, `identity`, and `content`.
 - The root router checks service roles before negotiating JSON. Disabled domains return the shared 404 response. HTTP code and tests are organized by feature, with shared errors under `ServerWeb.Errors`.
@@ -12,7 +12,7 @@ Status: implementation in progress for the agreed backend boilerplate. The start
 - The OpenAPI tests cover schema references, actual health and error bodies, mounted paths, and role filtering. Scalar's browser build is pinned to `1.81.0` and needs CDN access. Its specification and request client use the local backend, as verified in Brave. The page uses a script nonce and a content security policy.
 - The shipping review passed `mix quality` with 123 tests, zero Dialyzer errors or skips, and no dependency advisories or Sobelow findings. The lockfile uses Plug 1.20.4 and IDNA 8.0.0 for the November 2026 advisories, with Swoosh 1.30.0 for IDNA 8 compatibility.
 - The frontend has a same-origin Phoenix proxy, TanStack Query, a server-side page access guard, and network/loading UI. Identity and Content business routes and verified sessions are still pending.
-- Next is milestone 3. Start with the six-language registry, then add header selection, request isolation, and reviewed Gettext catalogs. Compare the backend registry with the frontend locale settings. There are 19 remaining milestones.
+- The backend locale registry matches the frontend settings. The opt-in `AcceptLanguage` plug and all six Gettext catalogs are verified through Phoenix routes used by tests. `mix quality` passed 139 backend tests, and 18 frontend request, proxy, and content tests passed. Apply the plug as localized business routes are added. Next is milestone 4, Identity storage and administrator commands. There are 18 remaining milestones.
 
 ### Working rules and progress updates
 
@@ -109,9 +109,9 @@ Controllers handle HTTP concerns; contexts handle business operations; repositor
 - Standardize validation errors and request IDs, with appropriate `400`, `401`, `403`, `404`, `422`, `429`, and `503` responses.
 - Keep the existing error envelope when adding OpenApiSpex request validation. Its default validation renderer has a different shape; introduce and test a safe custom error renderer before enabling that plug on business endpoints. Never expose raw validation inputs through schema errors.
 
-### Backend language support (planned)
+### Backend language support
 
-Use the same six languages as the frontend, with English as the base language. Keep one explicit backend locale registry, proposed as `Server.Locales`, and use it for header validation, content locale validation, and Gettext mapping. A compatibility check must compare the registry with the frontend settings so adding or removing a supported language cannot silently break the API contract.
+The backend uses the same six languages as the frontend, with English as the base language. `Server.Locales` is the registry for header validation, content locale IDs, and Gettext mapping. The parity test compares the registry with the frontend settings. The backend workflow runs on changes to either side of that check.
 
 | Language | Frontend and content locale ID | HTTP language tag | Gettext catalog |
 | --- | --- | --- | --- |
@@ -148,7 +148,7 @@ Three kinds of translation have different owners:
 - Allow Japanese and accented text in titles and slugs. Before creating the database constraints, define one Unicode normalization and case policy for current and historical slugs; do not assume SQLite's default case-insensitive collation handles every Unicode character. Preserve the frontend's slug safety rules and test encoded URLs without transliterating every slug to ASCII. [SQLite collations](https://www.sqlite.org/datatype3.html#collating_sequences)
 - Adding a language later requires a coordinated update to the frontend settings/messages, backend registry/catalogs, API schema, locale compatibility tests, and any database locale constraints. Content becomes available in that language only when its translation is published.
 
-Completion evidence must cover all six languages, `pt-br`/`pt-BR`/`pt_BR` mapping, missing and malformed headers, unsupported languages, concurrent request isolation, explicit service/task propagation, message fallback and pluralization, stable error codes, Japanese slugs, missing content translations, publication isolation, language-specific caches, and unchanged API paths. Multilingual runtime support remains planned until these checks pass.
+Language setup tests cover all six languages, `pt-br`/`pt-BR`/`pt_BR` mapping, missing and malformed headers, unsupported languages, concurrent request isolation, explicit task propagation, message fallback and plural rules, stable error codes, `Vary` preservation, and unchanged health and role behavior. The service and content milestones cover HTTP service propagation, Japanese slugs, missing translations, publication isolation, language-specific cache keys, and the public API paths.
 
 ### Minimal content model
 
@@ -291,18 +291,19 @@ For a project implementing this roadmap, completion requires:
 - [x] Add liveness and database readiness endpoints with failure tests.
 - [x] Mount versioned Identity and Content domain routers behind their service role guards and verify rejection through the root router.
 - [x] Validate current runtime settings and verify actual release startup for every backend role.
+- [x] Verify the locale registry, request language selection, and validation message catalogs for all six frontend languages.
 
-These completed items are a foundation. Business handlers, production deployment behavior, full language support, and the remaining quality gates still need the evidence below.
+Business handlers and production deployment behavior still need the evidence below.
 
 ### Implementation tracker
 
-There are **19 remaining milestones out of 21 tracked milestones** as of 2026-11-20. Each row is one deliverable with its own acceptance evidence; it can require several small guided changes. Keep this as the single counted tracker and update each row as work passes verification. Do not infer a completion percentage from the number of rows, since their scope differs.
+There are **18 remaining milestones out of 21 tracked milestones** as of 2026-11-20. Each row is one deliverable with its own acceptance evidence and can require several small guided changes. Keep this as the single counted tracker and update each row as work passes verification.
 
 | Step | Status | Deliverable | Evidence required to complete it |
 | --- | --- | --- | --- |
 | 1 | Done | Strict runtime and environment configuration | Tests verify mode, role, literal bind addresses, pool, database and SQLite sidecar isolation, hostname, secret sources, and DNS. Production release checks exercised all three roles and rejected invalid configurations before database startup. Service settings, container storage, and topology acceptance belong to later milestones. |
 | 2 | Done | Shared API errors and OpenAPI foundation | Shared schemas, service role guards, documented health endpoints, `/dev/openapi.json`, and `/dev/api` are implemented. The full `mix quality` gate passed 123 tests, Dialyzer, the dependency audit, and Sobelow. HTTP checks passed under all three roles. Brave sent both health requests through Scalar, and production excludes both documentation routes. Business endpoint contracts, request validation, and proxy/service correlation belong to later milestones. |
-| 3 | Pending | Backend language handling | Implement the six-language registry, header selection, request isolation, existing Gettext backend, and reviewed catalogs. Verify the language rules above against the frontend configuration. |
+| 3 | Done | Backend language handling | Registry parity, required and optional header selection, canonical response headers, concurrent isolation, explicit task locale, and all six Gettext catalogs passed tests. The CI path filter covers frontend locale settings. Localized business routes use the plug when implemented. |
 | 4 | Pending | Identity storage and administrator commands | Add safe Identity migrations, administrator uniqueness, Argon2id hashing, session storage, and bootstrap/recovery commands. Test creation and recovery without default credentials. |
 | 5 | Pending | Login, session inspection, and logout | Test hashed opaque tokens, eight-hour expiry, revocation, and safe failure responses through real Identity endpoints. Remove the empty Identity router's generated matching-warning annotation when routes are added. |
 | 6 | Pending | Authentication protections | Verify permissions, login throttling before hashing, bounded request input, and responses that do not reveal account existence. |
